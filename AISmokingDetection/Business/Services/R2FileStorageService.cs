@@ -1,6 +1,8 @@
-﻿using AISmokingDetection.Business.Interfaces;
+using AISmokingDetection.Business.Interfaces;
 using Amazon.S3;
 using Amazon.S3.Model;
+using System.Net;
+using AISmokingDetection.Business.Exceptions;
 using Microsoft.Extensions.Configuration;
 
 namespace AISmokingDetection.Business.Services
@@ -25,22 +27,47 @@ namespace AISmokingDetection.Business.Services
             string storageKey,
             Stream content,
             string contentType,
+            long maxBytes,
             CancellationToken cancellationToken)
         {
             ValidateStorageKey(storageKey);
             ArgumentNullException.ThrowIfNull(content);
 
+            var contentLength = ValidateUploadContent(content, maxBytes);
+
+            await ValidateActualUploadContentAsync(
+    content,
+    contentLength,
+    maxBytes,
+    cancellationToken);
+var limitedContent = new LimitedReadStream(content, contentLength);
+
             var request = new PutObjectRequest
             {
                 BucketName = _bucketName,
                 Key = storageKey,
-                InputStream = content,
+                InputStream = limitedContent,
                 ContentType = contentType
             };
 
-            await _s3Client.PutObjectAsync(
-                request,
-                cancellationToken);
+            request.AutoResetStreamPosition = false;
+            request.IfNoneMatch = "*";
+            request.UseChunkEncoding = false;
+            request.Headers.ContentLength = contentLength;
+
+            try
+            {
+                await _s3Client.PutObjectAsync(
+                    request,
+                    cancellationToken);
+            }
+            catch (AmazonS3Exception exception) when (
+                exception.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                throw new StorageKeyAlreadyExistsException(
+                    storageKey,
+                    exception);
+            }
         }
 
         public async Task CopyToAsync(
@@ -83,7 +110,70 @@ namespace AISmokingDetection.Business.Services
                 cancellationToken);
         }
 
-        private static void ValidateDestination(Stream destination)
+        private static long ValidateUploadContent(
+            Stream content,
+            long maxBytes)
+        {
+            if (maxBytes <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxBytes));
+            }
+
+            if (!content.CanSeek)
+            {
+                throw new NotSupportedException(
+                    "Upload stream must support seeking so its size can be validated.");
+            }
+
+            var remainingLength = content.Length - content.Position;
+
+            if (remainingLength < 0 || remainingLength > maxBytes)
+            {
+                throw new InvalidDataException(
+                    $"Upload exceeds maximum allowed size of {maxBytes} bytes.");
+            }
+
+            return remainingLength;
+        }
+        private static async Task ValidateActualUploadContentAsync(
+    Stream content,
+    long expectedLength,
+    long maxBytes,
+    CancellationToken cancellationToken)
+{
+    var originalPosition = content.Position;
+    var buffer = new byte[81920];
+    long actualLength = 0;
+
+    try
+    {
+        int bytesRead;
+
+        while ((bytesRead = await content.ReadAsync(
+            buffer.AsMemory(0, buffer.Length),
+            cancellationToken)) > 0)
+        {
+            actualLength += bytesRead;
+
+            if (actualLength > maxBytes)
+            {
+                throw new InvalidDataException(
+                    $"Upload exceeds maximum allowed size of {maxBytes} bytes.");
+            }
+        }
+
+        if (actualLength != expectedLength)
+        {
+            throw new InvalidDataException(
+                "Actual upload content length does not match the reported stream length.");
+        }
+    }
+    finally
+    {
+        content.Position = originalPosition;
+    }
+}
+private static void ValidateDestination(Stream destination)
         {
             ArgumentNullException.ThrowIfNull(destination);
 
@@ -98,6 +188,10 @@ namespace AISmokingDetection.Business.Services
         private static void ValidateStorageKey(string storageKey)
         {
             if (string.IsNullOrWhiteSpace(storageKey) ||
+                storageKey == "." ||
+                storageKey == ".." ||
+                Path.IsPathRooted(storageKey) ||
+                storageKey.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
                 storageKey != Path.GetFileName(storageKey) ||
                 storageKey.Contains('/') ||
                 storageKey.Contains('\\'))
