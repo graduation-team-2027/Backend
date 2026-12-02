@@ -63,7 +63,7 @@ namespace AISmokingDetection.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IncidentId"));
 
-                    b.Property<int>("CameraId")
+                    b.Property<int?>("CameraId")
                         .HasColumnType("int");
 
                     b.Property<decimal?>("ConfidenceScore")
@@ -73,20 +73,26 @@ namespace AISmokingDetection.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<double>("EndTimeSeconds")
+                        .HasColumnType("float");
+
                     b.Property<Guid>("EventId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("EventType")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("IdentityStatus")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<int>("ParticipantId")
+                    b.Property<int?>("ParticipantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcessingJobId")
                         .HasColumnType("int");
 
                     b.Property<string>("ReviewStatus")
@@ -94,10 +100,18 @@ namespace AISmokingDetection.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<double>("StartTimeSeconds")
+                        .HasColumnType("float");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("TrackId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -106,6 +120,8 @@ namespace AISmokingDetection.Migrations
 
                     b.HasIndex("EventId")
                         .IsUnique();
+
+                    b.HasIndex("ProcessingJobId");
 
                     b.ToTable("Incidents");
                 });
@@ -118,7 +134,20 @@ namespace AISmokingDetection.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProcessingJobId"));
 
+                    b.Property<int?>("CameraId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("CapturedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ConfigVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("DataOrigin")
@@ -130,12 +159,32 @@ namespace AISmokingDetection.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int?>("IncidentId")
-                        .HasColumnType("int");
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GalleryVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LastStatusUpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastSubmissionError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("ModelVersion")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SchemaVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTimeOffset?>("StartedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -145,9 +194,35 @@ namespace AISmokingDetection.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTimeOffset?>("StuckFlaggedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("SubmissionAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VideoId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VideoReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("ProcessingJobId");
 
-                    b.HasIndex("IncidentId");
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.HasIndex("VideoId");
+
+                    b.HasIndex("Status", "UpdatedAtUtc");
 
                     b.ToTable("ProcessingJobs");
                 });
@@ -196,14 +271,15 @@ namespace AISmokingDetection.Migrations
                     b.Navigation("Incident");
                 });
 
-            modelBuilder.Entity("AISmokingDetection.Model.ProcessingJob", b =>
+            modelBuilder.Entity("AISmokingDetection.Model.Incident", b =>
                 {
-                    b.HasOne("AISmokingDetection.Model.Incident", "Incident")
-                        .WithMany("ProcessingJobs")
-                        .HasForeignKey("IncidentId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("AISmokingDetection.Model.ProcessingJob", "ProcessingJob")
+                        .WithMany("Incidents")
+                        .HasForeignKey("ProcessingJobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("Incident");
+                    b.Navigation("ProcessingJob");
                 });
 
             modelBuilder.Entity("AISmokingDetection.Model.ReviewHistory", b =>
@@ -221,9 +297,12 @@ namespace AISmokingDetection.Migrations
                 {
                     b.Navigation("Evidences");
 
-                    b.Navigation("ProcessingJobs");
-
                     b.Navigation("ReviewHistories");
+                });
+
+            modelBuilder.Entity("AISmokingDetection.Model.ProcessingJob", b =>
+                {
+                    b.Navigation("Incidents");
                 });
 #pragma warning restore 612, 618
         }
