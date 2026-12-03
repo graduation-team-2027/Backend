@@ -246,8 +246,7 @@ namespace AISmokingDetection.Controllers
                     {
                         _logger.LogError(
                             cleanupException,
-                            "Failed to delete uploaded face reference file {StorageKey} after metadata persistence failed.",
-                            storageKey);
+                            "Failed to delete uploaded face reference file after metadata persistence failed.");
                     }
                 }
 
@@ -335,13 +334,14 @@ namespace AISmokingDetection.Controllers
             reference.IsActive = false;
             reference.Status = EnrollmentStatus.Revoked;
 
+            await _context.SaveChangesAsync(cancellationToken);
+
             if (affectsGallery)
             {
                 await _galleryVersionService
                     .IncrementDesiredVersionAsync(cancellationToken);
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             return Ok(new

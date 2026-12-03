@@ -1,4 +1,4 @@
-
+﻿
 using AISmokingDetection.Data;
 using AISmokingDetection.Entities;
 using Microsoft.AspNetCore.Authorization;

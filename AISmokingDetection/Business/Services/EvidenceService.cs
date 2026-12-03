@@ -17,6 +17,9 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<EvidenceResponseDto> CreateEvidenceAsync(CreateEvidenceDto dto)
         {
+            if (dto.IncidentId <= 0)
+                throw new ArgumentException("Invalid incident ID.");
+
             bool incidentExists = await _context.Incidents
                 .AnyAsync(i => i.IncidentId == dto.IncidentId);
 
@@ -40,6 +43,12 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<List<EvidenceResponseDto>> GetEvidenceByIncidentIdAsync(int incidentId)
         {
+            bool incidentExists = await _context.Incidents
+                .AnyAsync(i => i.IncidentId == incidentId);
+
+            if (!incidentExists)
+                throw new KeyNotFoundException("Incident not found.");
+
             var evidences = await _context.Evidences
                 .Where(e => e.IncidentId == incidentId)
                 .ToListAsync();

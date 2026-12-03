@@ -30,17 +30,18 @@ namespace AISmokingDetection.Business.Services
             long maxBytes,
             CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateStorageKey(storageKey);
             ArgumentNullException.ThrowIfNull(content);
 
             var contentLength = ValidateUploadContent(content, maxBytes);
-
             await ValidateActualUploadContentAsync(
-    content,
-    contentLength,
-    maxBytes,
-    cancellationToken);
-var limitedContent = new LimitedReadStream(content, contentLength);
+                content,
+                contentLength,
+                maxBytes,
+                cancellationToken);
+
+            using var limitedContent = new LimitedReadStream(content, contentLength);
 
             var request = new PutObjectRequest
             {
@@ -75,6 +76,7 @@ var limitedContent = new LimitedReadStream(content, contentLength);
             Stream destination,
             CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateStorageKey(storageKey);
             ValidateDestination(destination);
 
@@ -97,6 +99,7 @@ var limitedContent = new LimitedReadStream(content, contentLength);
             string storageKey,
             CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateStorageKey(storageKey);
 
             var request = new DeleteObjectRequest
@@ -188,16 +191,49 @@ private static void ValidateDestination(Stream destination)
         private static void ValidateStorageKey(string storageKey)
         {
             if (string.IsNullOrWhiteSpace(storageKey) ||
-                storageKey == "." ||
-                storageKey == ".." ||
+                storageKey is "." or ".." ||
+                storageKey.EndsWith(' ') ||
+                storageKey.EndsWith('.') ||
                 Path.IsPathRooted(storageKey) ||
-                storageKey.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                Path.GetInvalidFileNameChars().Any(character => storageKey.Contains(character)) ||
                 storageKey != Path.GetFileName(storageKey) ||
                 storageKey.Contains('/') ||
-                storageKey.Contains('\\'))
+                storageKey.Contains('\\') ||
+                IsReservedWindowsDeviceName(storageKey))
             {
                 throw new ArgumentException("Invalid storage key.");
             }
+        }
+
+        private static bool IsReservedWindowsDeviceName(string storageKey)
+        {
+            var normalizedKey = storageKey.TrimEnd(' ', '.');
+            var firstDot = normalizedKey.IndexOf('.');
+            var deviceName = firstDot >= 0
+                ? normalizedKey[..firstDot]
+                : normalizedKey;
+
+            deviceName = deviceName.TrimEnd(' ', '.');
+
+            if (deviceName.Equals("CON", StringComparison.OrdinalIgnoreCase) ||
+                deviceName.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
+                deviceName.Equals("AUX", StringComparison.OrdinalIgnoreCase) ||
+                deviceName.Equals("NUL", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (deviceName.Length != 4 ||
+                !(deviceName.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
+                  deviceName.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
+            return deviceName[3] is >= '1' and <= '9'
+                or '\u00B9'
+                or '\u00B2'
+                or '\u00B3';
         }
     }
 }

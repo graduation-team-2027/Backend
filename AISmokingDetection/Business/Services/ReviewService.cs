@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.Business.Interfaces;
+using AISmokingDetection.Business.Interfaces;
 using AISmokingDetection.Data;
 using AISmokingDetection.DTOs.ReviewHistory;
 using AISmokingDetection.Model;
@@ -17,8 +17,15 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<ReviewHistoryResponseDto> CreateReviewAsync(
             int incidentId,
+            int reviewerId,
             CreateReviewDto dto)
         {
+            bool reviewerIsActive = await _context.Staff
+                .AnyAsync(s => s.StaffId == reviewerId && s.IsActive);
+
+            if (!reviewerIsActive)
+                throw new UnauthorizedAccessException(
+                    "The reviewing staff account is not active.");
             var incident = await _context.Incidents
                 .FirstOrDefaultAsync(i => i.IncidentId == incidentId);
 
@@ -55,7 +62,7 @@ namespace AISmokingDetection.Business.Services
             var review = new ReviewHistory
             {
                 IncidentId = incidentId,
-                ReviewerId = dto.ReviewerId,
+                ReviewerId = reviewerId,
                 Decision = decision.ToString(),
                 ReviewReason = dto.ReviewReason,
                 ReviewedAt = DateTime.UtcNow

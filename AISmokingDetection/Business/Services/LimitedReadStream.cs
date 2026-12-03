@@ -37,7 +37,8 @@ namespace AISmokingDetection.Business.Services
         public override bool CanSeek => false;
         public override bool CanWrite => false;
 
-        public override long Length => _maxBytes;
+        public override long Length =>
+            throw new NotSupportedException();
 
         public override long Position
         {

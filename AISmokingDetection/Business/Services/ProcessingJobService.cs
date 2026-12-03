@@ -17,6 +17,9 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<ProcessingJobResponseDto> CreateJobAsync(CreateProcessingJobDto dto)
         {
+            if (dto.IncidentId.HasValue && dto.IncidentId.Value <= 0)
+                throw new ArgumentException("Invalid incident ID.");
+
             if (dto.IncidentId.HasValue)
             {
                 bool incidentExists = await _context.Incidents

@@ -1,3 +1,4 @@
+using AISmokingDetection.Filters;
 using AISmokingDetection.Data;
 using AISmokingDetection.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +14,7 @@ namespace AISmokingDetection.Controllers
     [ApiController]
     [Route("api/ai/enrollment-callback")]
     [AllowAnonymous]
+    [SwaggerSecurityScheme("AiCallbackKey")]
     public class AIEnrollmentCallbackController : ControllerBase
     {
         private const string CallbackHeader = "X-AI-Callback-Key";

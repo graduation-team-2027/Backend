@@ -1,12 +1,10 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
-
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>7a0da419-2d4c-4866-98ce-2e2290edfff6</UserSecretsId>
   </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.1.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
@@ -20,5 +18,13 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
   </ItemGroup>
-
+  <ItemGroup>
+    <Compile Remove="AISmokingDetection.Tests/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="AISmokingDetection.Tests\**\*" />
+    <Content Remove="AISmokingDetection.Tests\**\*" />
+    <None Remove="AISmokingDetection.Tests\**\*" />
+    <EmbeddedResource Remove="AISmokingDetection.Tests\**\*" />
+  </ItemGroup>
 </Project>

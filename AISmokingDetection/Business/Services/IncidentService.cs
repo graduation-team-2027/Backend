@@ -19,6 +19,24 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<IncidentResponseDto> CreateIncidentAsync(CreateIncidentDto dto)
         {
+            if (dto.EventId == Guid.Empty)
+                throw new ArgumentException("EventId must be a valid non-empty GUID.");
+
+            if (dto.CameraId <= 0)
+                throw new ArgumentException("Invalid camera ID.");
+
+            if (string.IsNullOrWhiteSpace(dto.EventType))
+                throw new ArgumentException("EventType is required.");
+
+            bool cameraIsActive = await _context.Cameras
+                .AnyAsync(c =>
+                    c.CameraId == dto.CameraId &&
+                    c.IsActive);
+
+            if (!cameraIsActive)
+                throw new ArgumentException(
+                    "The specified camera does not exist or is inactive.");
+
             if (!Enum.IsDefined(typeof(IdentityStatus), dto.IdentityStatus))
                 throw new ArgumentException("Invalid identity status.");
 
