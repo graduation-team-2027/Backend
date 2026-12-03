@@ -26,6 +26,7 @@ namespace AISmokingDetection
             builder.Services.AddScoped<IProcessingJobService, ProcessingJobService>();
             builder.Services.AddScoped<IReviewService, ReviewService>();
             builder.Services.AddScoped<IFaceReferenceImageService, FaceReferenceImageService>();
+            builder.Services.AddScoped<IGalleryVersionService, GalleryVersionService>();
 
             var storageProvider = builder.Configuration["Storage:Provider"] ?? "Local";
 
@@ -98,6 +99,17 @@ namespace AISmokingDetection
 
             builder.Services.AddAuthorization();
 
+            builder.Services.AddCors(options =>
+            {
+                options.AddDefaultPolicy(policy =>
+                {
+                    policy
+                        .WithOrigins("http://localhost:4200")
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
+
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
 
@@ -112,20 +124,32 @@ namespace AISmokingDetection
 
                 options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
-                    Name = "Authorization",
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
                     BearerFormat = "JWT",
-                    In = ParameterLocation.Header,
                     Description = "Enter your JWT token."
                 });
 
-                options.AddSecurityRequirement(document =>
-                    new OpenApiSecurityRequirement
-                    {
-                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-                    });
+                options.AddSecurityDefinition("AiServiceKey", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    Name = "X-AI-Service-Key",
+                    In = ParameterLocation.Header,
+                    Description = "AI service authentication key."
+                });
+
+                options.AddSecurityDefinition("AiCallbackKey", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    Name = "X-AI-Callback-Key",
+                    In = ParameterLocation.Header,
+                    Description = "AI enrollment callback authentication key."
+                });
+
+                options.OperationFilter<AISmokingDetection.Filters.SwaggerSecurityOperationFilter>();
             });
+
+
 
             var app = builder.Build();
 
@@ -144,6 +168,8 @@ namespace AISmokingDetection
             }
 
             app.UseHttpsRedirection();
+
+            app.UseCors();
 
             app.UseAuthentication();
             app.UseAuthorization();

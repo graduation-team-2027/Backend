@@ -1,4 +1,4 @@
-﻿namespace AISmokingDetection.Business.Interfaces
+namespace AISmokingDetection.Business.Interfaces
 {
     public interface IFileStorageService
     {
@@ -6,6 +6,7 @@
             string storageKey,
             Stream content,
             string contentType,
+            long maxBytes,
             CancellationToken cancellationToken);
 
         Task CopyToAsync(

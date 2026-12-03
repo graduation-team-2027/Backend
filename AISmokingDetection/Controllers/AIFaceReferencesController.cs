@@ -1,3 +1,4 @@
+using AISmokingDetection.Filters;
 using System.Security.Cryptography;
 using System.Text;
 using AISmokingDetection.Business.Interfaces;
@@ -9,6 +10,7 @@ namespace AISmokingDetection.Controllers
     [ApiController]
     [Route("api/ai/face-references")]
     [AllowAnonymous]
+    [SwaggerSecurityScheme("AiServiceKey")]
     public class AIFaceReferencesController : ControllerBase
     {
         private readonly IFaceReferenceImageService _imageService;
