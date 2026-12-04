@@ -167,4 +167,195 @@ public class GalleryVersionServiceTests
             Assert.Equal("Build lease expired.", expiredBuild.ErrorMessage);
         }
     }
-}
+
+    [Fact]
+    public async Task HeartbeatAsync_RefreshesBuildLease()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        var heartbeat = await service.HeartbeatAsync(
+            started.GalleryBuildId,
+            started.LeaseToken,
+            CancellationToken.None);
+
+        Assert.Equal(GalleryBuildStatus.Processing, heartbeat.Status);
+        Assert.True(heartbeat.LastHeartbeatAtUtc >= started.LastHeartbeatAtUtc);
+        Assert.True(heartbeat.LeaseExpiresAtUtc > started.LeaseExpiresAtUtc);
+        Assert.Equal(started.LeaseToken, heartbeat.LeaseToken);
+    }
+
+    [Fact]
+    public async Task HeartbeatAsync_RejectsInvalidLeaseToken()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.HeartbeatAsync(
+                started.GalleryBuildId,
+                Guid.NewGuid(),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CompleteBuildAsync_SuccessUpdatesAppliedVersion()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        await service.IncrementDesiredVersionAsync(CancellationToken.None);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        var completed = await service.CompleteBuildAsync(
+            started.GalleryBuildId,
+            started.LeaseToken,
+            true,
+            null,
+            CancellationToken.None);
+
+        var state = await service.GetStateAsync(CancellationToken.None);
+
+        Assert.Equal(GalleryBuildStatus.Completed, completed.Status);
+        Assert.NotNull(completed.CompletedAtUtc);
+        Assert.Null(completed.ErrorMessage);
+        Assert.Equal(1, state.AppliedVersion);
+        Assert.NotNull(state.LastBuildCompletedAtUtc);
+    }
+
+    [Fact]
+    public async Task CompleteBuildAsync_FailureDoesNotUpdateAppliedVersion()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        await service.IncrementDesiredVersionAsync(CancellationToken.None);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        var completed = await service.CompleteBuildAsync(
+            started.GalleryBuildId,
+            started.LeaseToken,
+            false,
+            "  Build failed  ",
+            CancellationToken.None);
+
+        var state = await service.GetStateAsync(CancellationToken.None);
+
+        Assert.Equal(GalleryBuildStatus.Failed, completed.Status);
+        Assert.Equal("Build failed", completed.ErrorMessage);
+        Assert.NotNull(completed.CompletedAtUtc);
+        Assert.Null(state.AppliedVersion);
+        Assert.NotNull(state.LastBuildCompletedAtUtc);
+    }
+    [Fact]
+    public async Task HeartbeatAsync_RejectsExpiredLease()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        await context.GalleryBuilds
+            .Where(g => g.GalleryBuildId == started.GalleryBuildId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(
+                    g => g.LeaseExpiresAtUtc,
+                    DateTime.UtcNow.AddMinutes(-1)));
+
+        context.ChangeTracker.Clear();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.HeartbeatAsync(
+                started.GalleryBuildId,
+                started.LeaseToken,
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CompleteBuildAsync_RejectsInvalidLeaseToken()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CompleteBuildAsync(
+                started.GalleryBuildId,
+                Guid.NewGuid(),
+                true,
+                null,
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CompleteBuildAsync_RejectsExpiredLease()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        await context.GalleryBuilds
+            .Where(g => g.GalleryBuildId == started.GalleryBuildId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(
+                    g => g.LeaseExpiresAtUtc,
+                    DateTime.UtcNow.AddMinutes(-1)));
+
+        context.ChangeTracker.Clear();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CompleteBuildAsync(
+                started.GalleryBuildId,
+                started.LeaseToken,
+                true,
+                null,
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CompleteBuildAsync_RejectsAlreadyCompletedBuild()
+    {
+        using var context = CreateContext();
+        var service = new GalleryVersionService(context);
+
+        var started = await service.StartBuildAsync(
+            "model-v1",
+            CancellationToken.None);
+
+        await service.CompleteBuildAsync(
+            started.GalleryBuildId,
+            started.LeaseToken,
+            true,
+            null,
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CompleteBuildAsync(
+                started.GalleryBuildId,
+                started.LeaseToken,
+                true,
+                null,
+                CancellationToken.None));
+    }}
