@@ -1,8 +1,8 @@
-﻿
-using AISmokingDetection.Data;
+﻿using AISmokingDetection.Data;
 using AISmokingDetection.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace AISmokingDetection.Controllers
@@ -12,6 +12,9 @@ namespace AISmokingDetection.Controllers
     [Authorize]
     public class ParticipantController : ControllerBase
     {
+        private const string ParticipantCodeIndex =
+            "IX_Participants_ParticipantCode";
+
         private readonly AppDbContext _context;
 
         public ParticipantController(AppDbContext context)
@@ -42,7 +45,8 @@ namespace AISmokingDetection.Controllers
         public async Task<IActionResult> EnrollParticipant(
             [FromBody] EnrollParticipantRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.FullName) ||
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.FullName) ||
                 string.IsNullOrWhiteSpace(request.ParticipantCode))
             {
                 return BadRequest(new
@@ -81,7 +85,19 @@ namespace AISmokingDetection.Controllers
             };
 
             _context.Participants.Add(participant);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (
+                IsParticipantCodeUniqueViolation(ex))
+            {
+                return Conflict(new
+                {
+                    message = "ParticipantCode already exists."
+                });
+            }
 
             return StatusCode(
                 StatusCodes.Status201Created,
@@ -92,6 +108,29 @@ namespace AISmokingDetection.Controllers
                     participant.ParticipantCode,
                     participant.IsActive
                 });
+        }
+
+        private static bool IsParticipantCodeUniqueViolation(
+            DbUpdateException exception)
+        {
+            var current = exception.InnerException;
+
+            while (current != null)
+            {
+                if (current is SqlException sqlException &&
+                    (sqlException.Number == 2601 ||
+                     sqlException.Number == 2627) &&
+                    sqlException.Message.Contains(
+                        ParticipantCodeIndex,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                current = current.InnerException;
+            }
+
+            return false;
         }
     }
 
