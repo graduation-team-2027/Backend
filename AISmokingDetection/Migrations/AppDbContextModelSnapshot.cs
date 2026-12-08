@@ -210,9 +210,14 @@ namespace AISmokingDetection.Migrations
 
                     b.Property<string>("ParticipantCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("ParticipantId");
+
+                    b.HasIndex("ParticipantCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Participants_ParticipantCode");
 
                     b.ToTable("Participants");
                 });

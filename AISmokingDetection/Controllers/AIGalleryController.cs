@@ -1,4 +1,7 @@
 using AISmokingDetection.Filters;
+using AISmokingDetection.Data;
+using AISmokingDetection.Entities;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
 using AISmokingDetection.Business.Exceptions;
@@ -17,15 +20,47 @@ namespace AISmokingDetection.Controllers
     {
         private readonly IGalleryVersionService _galleryService;
         private readonly IConfiguration _configuration;
+        private readonly AppDbContext _context;
 
         public AIGalleryController(
             IGalleryVersionService galleryService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            AppDbContext context)
         {
             _galleryService = galleryService;
             _configuration = configuration;
+            _context = context;
         }
 
+        [HttpGet("manifest")]
+        public async Task<IActionResult> GetManifest(
+            CancellationToken cancellationToken)
+        {
+            var authorizationResult = ValidateAiServiceKey();
+
+            if (authorizationResult != null)
+                return authorizationResult;
+
+            var references = await _context.FaceReferenceMetadata
+                .AsNoTracking()
+                .Where(r =>
+                    r.IsActive &&
+                    r.Status == EnrollmentStatus.Ready &&
+                    r.Participant.IsActive)
+                .OrderBy(r => r.FaceReferenceMetadataId)
+                .Select(r => new
+                {
+                    r.FaceReferenceMetadataId,
+                    r.ParticipantId
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(new
+            {
+                count = references.Count,
+                references
+            });
+        }
         [HttpGet("state")]
         public async Task<IActionResult> GetState(
             CancellationToken cancellationToken)

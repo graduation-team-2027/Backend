@@ -97,9 +97,10 @@ namespace AISmokingDetection.Controllers
 
             var affectedRows = await _context.FaceReferenceMetadata
                 .Where(r =>
-                    r.FaceReferenceMetadataId == request.FaceReferenceMetadataId &&
-                    r.Status == EnrollmentStatus.Pending &&
-                    r.IsActive)
+    r.FaceReferenceMetadataId == request.FaceReferenceMetadataId &&
+    r.Status == EnrollmentStatus.Pending &&
+    r.IsActive &&
+    r.Participant.IsActive)
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(r => r.Status, targetStatus)
@@ -136,19 +137,28 @@ namespace AISmokingDetection.Controllers
             }
 
             var existingReference = await _context.FaceReferenceMetadata
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    r => r.FaceReferenceMetadataId ==
-                         request.FaceReferenceMetadataId,
-                    cancellationToken);
+    .AsNoTracking()
+    .Include(r => r.Participant)
+    .FirstOrDefaultAsync(
+        r => r.FaceReferenceMetadataId ==
+             request.FaceReferenceMetadataId,
+        cancellationToken);
 
             if (existingReference == null)
-            {
-                return NotFound(new
-                {
-                    message = "Face reference not found."
-                });
-            }
+{
+    return NotFound(new
+    {
+        message = "Face reference not found."
+    });
+}
+
+if (!existingReference.Participant.IsActive)
+{
+    return Conflict(new
+    {
+        message = "Inactive participants cannot receive enrollment results."
+    });
+}
 
             if (!existingReference.IsActive ||
                 existingReference.Status == EnrollmentStatus.Revoked)

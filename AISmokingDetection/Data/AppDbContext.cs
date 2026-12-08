@@ -1,4 +1,4 @@
-using AISmokingDetection.Entities;
+﻿using AISmokingDetection.Entities;
 using AISmokingDetection.Model;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +26,14 @@ namespace AISmokingDetection.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Participant>()
+            .Property(p => p.ParticipantCode)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<Participant>()
+            .HasIndex(p => p.ParticipantCode)
+            .IsUnique()
+            .HasDatabaseName("IX_Participants_ParticipantCode");
 
             modelBuilder.Entity<Incident>()
                 .Property(i => i.ConfidenceScore)
@@ -120,3 +128,4 @@ namespace AISmokingDetection.Data
         }
     }
 }
+
