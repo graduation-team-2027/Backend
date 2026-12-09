@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.Entities;
+using AISmokingDetection.Entities;
 using AISmokingDetection.Model;
 using Microsoft.EntityFrameworkCore;
 
@@ -102,6 +102,21 @@ namespace AISmokingDetection.Data
                 .HasMaxLength(200);
 
             modelBuilder.Entity<GalleryBuild>()
+                .Property(g => g.EmbeddingModelName)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            modelBuilder.Entity<GalleryBuild>()
+                .Property(g => g.EmbeddingModelVersion)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            modelBuilder.Entity<GalleryBuild>()
+                .Property(g => g.PreprocessingVersion)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            modelBuilder.Entity<GalleryBuild>()
                 .Property(g => g.LeaseToken)
                 .IsRequired();
 
@@ -128,4 +143,3 @@ namespace AISmokingDetection.Data
         }
     }
 }
-

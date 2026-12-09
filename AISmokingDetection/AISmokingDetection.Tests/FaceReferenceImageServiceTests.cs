@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.Business.Services;
+using AISmokingDetection.Business.Services;
 using AISmokingDetection.Business.Interfaces;
 using AISmokingDetection.Data;
 using AISmokingDetection.Entities;
@@ -33,7 +33,7 @@ public class FaceReferenceImageServiceTests
         var reference = new FaceReferenceMetadata
         {
             Participant = participant,
-            StorageKey = "test/face-reference/image.jpg",
+            StorageKey = "test-face-reference.jpg",
             Status = status,
             IsActive = referenceIsActive
         };
@@ -156,6 +156,23 @@ public class FaceReferenceImageServiceTests
         Assert.False(storage.CopyCalled);
     }
 
+    [Fact]
+    public async Task CopyReadyGalleryImageToAsync_RevokedReference_ThrowsInvalidOperationException()
+    {
+        await using var context = CreateContext();
+        var reference = await SeedReferenceAsync(
+            context, EnrollmentStatus.Revoked);
+        var storage = new FakeFileStorageService();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new FaceReferenceImageService(context, storage)
+                .CopyReadyGalleryImageToAsync(
+                    reference.FaceReferenceMetadataId,
+                    new MemoryStream(),
+                    CancellationToken.None));
+
+        Assert.False(storage.CopyCalled);
+    }
     [Fact]
     public async Task CopyReadyGalleryImageToAsync_PendingReference_ThrowsInvalidOperationException()
     {

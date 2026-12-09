@@ -303,6 +303,9 @@ namespace AISmokingDetection.Controllers
                     IsolationLevel.Serializable,
                     cancellationToken);
 
+            await _galleryVersionService.LockGalleryStateForUpdateAsync(
+                cancellationToken);
+
             var reference = await _context.FaceReferenceMetadata
                 .Include(r => r.Participant)
                 .FirstOrDefaultAsync(

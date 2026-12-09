@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using AISmokingDetection.Business.Services;
 using AISmokingDetection.Controllers;
 using AISmokingDetection.Data;
@@ -283,7 +283,10 @@ public class AIGalleryControllerSqlServerTests
         var result = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = "model-v1"
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -307,7 +310,10 @@ public class AIGalleryControllerSqlServerTests
         var result = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = modelVersion
+                ModelVersion = modelVersion,
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -323,7 +329,10 @@ public class AIGalleryControllerSqlServerTests
         var result = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = new string('A', 201)
+                ModelVersion = new string('A', 201),
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -337,11 +346,23 @@ public class AIGalleryControllerSqlServerTests
         var controller = CreateController(context);
 
         await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v1" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         var result = await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v2" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v2",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         Assert.Equal(409, GetStatusCode(result));
@@ -354,7 +375,13 @@ public class AIGalleryControllerSqlServerTests
         var controller = CreateController(context);
 
         var startResult = await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v1" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         var build = Assert.IsType<GalleryBuildResponseDto>(
@@ -378,7 +405,13 @@ public class AIGalleryControllerSqlServerTests
         var controller = CreateController(context);
 
         var startResult = await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v1" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         var build = Assert.IsType<GalleryBuildResponseDto>(
@@ -402,7 +435,13 @@ public class AIGalleryControllerSqlServerTests
         var controller = CreateController(context);
 
         var startResult = await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v1" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         var build = Assert.IsType<GalleryBuildResponseDto>(
@@ -606,7 +645,10 @@ public class AIGalleryControllerSqlServerTests
         var startResult = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = "model-v1"
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -650,7 +692,10 @@ public class AIGalleryControllerSqlServerTests
         var result = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = "model-v1"
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -666,7 +711,10 @@ public class AIGalleryControllerSqlServerTests
         var startResult = await controller.StartBuild(
             new StartGalleryBuildRequestDto
             {
-                ModelVersion = "model-v1"
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
             },
             default);
 
@@ -740,7 +788,13 @@ public class AIGalleryControllerSqlServerTests
         var controller = CreateController(context, providedKey: null);
 
         var result = await controller.StartBuild(
-            new StartGalleryBuildRequestDto { ModelVersion = "model-v1" },
+            new StartGalleryBuildRequestDto
+            {
+                ModelVersion = "model-v1",
+                EmbeddingModelName = "test-embedding-model",
+                EmbeddingModelVersion = "embedding-v1",
+                PreprocessingVersion = "preprocessing-v1"
+            },
             default);
 
         Assert.Equal(401, GetStatusCode(result));

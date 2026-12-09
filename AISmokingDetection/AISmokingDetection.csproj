@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="AISmokingDetection.Tests/**/*.cs" />
+    <Compile Remove="Docs/BE-A-Handover/Migrations/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="AISmokingDetection.Tests\**\*" />
