@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace AISmokingDetection.Data
@@ -12,7 +12,7 @@ namespace AISmokingDetection.Data
                 new DbContextOptionsBuilder<AppDbContext>();
 
             optionsBuilder.UseSqlServer(
-                "Server=(localdb)\\MSSQLLocalDB;Database=AISmokingDetection_DesignTimeOnly;Trusted_Connection=True;TrustServerCertificate=True;");
+                Environment.GetEnvironmentVariable("AISD_DB_CONNECTION") ?? "Server=(localdb)\\MSSQLLocalDB;Database=AISmokingDetection_DesignTimeOnly;Trusted_Connection=True;TrustServerCertificate=True;");
 
             return new AppDbContext(optionsBuilder.Options);
         }

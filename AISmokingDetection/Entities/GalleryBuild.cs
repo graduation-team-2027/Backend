@@ -1,4 +1,4 @@
-﻿namespace AISmokingDetection.Entities
+namespace AISmokingDetection.Entities
 {
     public class GalleryBuild
     {
@@ -8,6 +8,12 @@
 
         public string ModelVersion { get; set; } = string.Empty;
 
+
+        public string EmbeddingModelName { get; set; } = string.Empty;
+
+        public string EmbeddingModelVersion { get; set; } = string.Empty;
+
+        public string PreprocessingVersion { get; set; } = string.Empty;
         public GalleryBuildStatus Status { get; set; } = GalleryBuildStatus.Queued;
 
         public DateTime StartedAtUtc { get; set; } = DateTime.UtcNow;

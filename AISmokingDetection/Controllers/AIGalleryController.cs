@@ -107,10 +107,33 @@ namespace AISmokingDetection.Controllers
                 });
             }
 
+            if (string.IsNullOrWhiteSpace(request.EmbeddingModelName) ||
+                string.IsNullOrWhiteSpace(request.EmbeddingModelVersion) ||
+                string.IsNullOrWhiteSpace(request.PreprocessingVersion))
+            {
+                return BadRequest(new
+                {
+                    message = "Embedding model name, embedding model version, and preprocessing version are required."
+                });
+            }
+
+            if (request.EmbeddingModelName.Trim().Length > 200 ||
+                request.EmbeddingModelVersion.Trim().Length > 200 ||
+                request.PreprocessingVersion.Trim().Length > 200)
+            {
+                return BadRequest(new
+                {
+                    message = "Embedding metadata values cannot exceed 200 characters."
+                });
+            }
+
             try
             {
                 var build = await _galleryService.StartBuildAsync(
                     request.ModelVersion,
+                    request.EmbeddingModelName,
+                    request.EmbeddingModelVersion,
+                    request.PreprocessingVersion,
                     cancellationToken);
 
                 return StatusCode(StatusCodes.Status201Created, build);

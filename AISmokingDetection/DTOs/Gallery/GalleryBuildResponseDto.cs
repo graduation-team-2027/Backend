@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.Entities;
+using AISmokingDetection.Entities;
 
 namespace AISmokingDetection.DTOs.Gallery
 {
@@ -10,6 +10,12 @@ namespace AISmokingDetection.DTOs.Gallery
 
         public string ModelVersion { get; set; } = string.Empty;
 
+
+        public string EmbeddingModelName { get; set; } = string.Empty;
+
+        public string EmbeddingModelVersion { get; set; } = string.Empty;
+
+        public string PreprocessingVersion { get; set; } = string.Empty;
         public GalleryBuildStatus Status { get; set; }
 
         public DateTime StartedAtUtc { get; set; }

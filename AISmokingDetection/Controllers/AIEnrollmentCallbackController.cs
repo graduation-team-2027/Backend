@@ -95,6 +95,9 @@ namespace AISmokingDetection.Controllers
                     IsolationLevel.Serializable,
                     cancellationToken);
 
+            await _galleryVersionService.LockGalleryStateForUpdateAsync(
+                cancellationToken);
+
             var affectedRows = await _context.FaceReferenceMetadata
                 .Where(r =>
     r.FaceReferenceMetadataId == request.FaceReferenceMetadataId &&

@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.Business.Interfaces;
+using AISmokingDetection.Business.Interfaces;
 using AISmokingDetection.Controllers;
 using AISmokingDetection.Data;
 using AISmokingDetection.DTOs.Gallery;
@@ -75,6 +75,10 @@ public class FaceReferenceControllerTests
 
     private sealed class FakeGalleryVersionService : IGalleryVersionService
     {
+        public Task LockGalleryStateForUpdateAsync(
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task IncrementDesiredVersionAsync(CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
@@ -82,7 +86,11 @@ public class FaceReferenceControllerTests
             throw new NotSupportedException();
 
         public Task<GalleryBuildResponseDto> StartBuildAsync(
-            string modelVersion, CancellationToken cancellationToken) =>
+            string modelVersion,
+            string embeddingModelName,
+            string embeddingModelVersion,
+            string preprocessingVersion,
+            CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<GalleryBuildResponseDto> HeartbeatAsync(

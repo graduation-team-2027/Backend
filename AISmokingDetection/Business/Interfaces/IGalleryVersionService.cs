@@ -1,4 +1,4 @@
-﻿using AISmokingDetection.DTOs.Gallery;
+using AISmokingDetection.DTOs.Gallery;
 
 namespace AISmokingDetection.Business.Interfaces
 {
@@ -10,6 +10,9 @@ namespace AISmokingDetection.Business.Interfaces
 
         Task<GalleryBuildResponseDto> StartBuildAsync(
             string modelVersion,
+            string embeddingModelName,
+            string embeddingModelVersion,
+            string preprocessingVersion,
             CancellationToken cancellationToken);
 
         Task<GalleryBuildResponseDto> HeartbeatAsync(
@@ -23,5 +26,7 @@ namespace AISmokingDetection.Business.Interfaces
             bool success,
             string? errorMessage,
             CancellationToken cancellationToken);
+Task LockGalleryStateForUpdateAsync(
+    CancellationToken cancellationToken);
     }
 }

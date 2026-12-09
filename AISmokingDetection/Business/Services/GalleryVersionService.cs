@@ -27,6 +27,13 @@ namespace AISmokingDetection.Business.Services
         public async Task IncrementDesiredVersionAsync(
             CancellationToken cancellationToken)
         {
+            if (_context.Database.CurrentTransaction is null)
+            {
+                throw new InvalidOperationException(
+                    "An active database transaction is required.");
+            }
+
+
             var updatedAt = DateTime.UtcNow;
 
             var affectedRows = await _context.GalleryStates
@@ -70,6 +77,9 @@ namespace AISmokingDetection.Business.Services
 
         public async Task<GalleryBuildResponseDto> StartBuildAsync(
             string modelVersion,
+            string embeddingModelName,
+            string embeddingModelVersion,
+            string preprocessingVersion,
             CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(modelVersion))
@@ -80,6 +90,24 @@ namespace AISmokingDetection.Business.Services
             }
 
             modelVersion = modelVersion.Trim();
+
+            if (string.IsNullOrWhiteSpace(embeddingModelName) ||
+                string.IsNullOrWhiteSpace(embeddingModelVersion) ||
+                string.IsNullOrWhiteSpace(preprocessingVersion))
+            {
+                throw new ArgumentException("Embedding model name, embedding model version, and preprocessing version are required.");
+            }
+
+            embeddingModelName = embeddingModelName.Trim();
+            embeddingModelVersion = embeddingModelVersion.Trim();
+            preprocessingVersion = preprocessingVersion.Trim();
+
+            if (embeddingModelName.Length > MaxModelVersionLength ||
+                embeddingModelVersion.Length > MaxModelVersionLength ||
+                preprocessingVersion.Length > MaxModelVersionLength)
+            {
+                throw new ArgumentException("Embedding metadata values cannot exceed 200 characters.");
+            }
 
             if (modelVersion.Length > MaxModelVersionLength)
             {
@@ -127,6 +155,9 @@ namespace AISmokingDetection.Business.Services
             {
                 Version = state.DesiredVersion,
                 ModelVersion = modelVersion,
+                EmbeddingModelName = embeddingModelName,
+                EmbeddingModelVersion = embeddingModelVersion,
+                PreprocessingVersion = preprocessingVersion,
                 Status = GalleryBuildStatus.Processing,
                 StartedAtUtc = now,
                 LastHeartbeatAtUtc = now,
@@ -327,7 +358,41 @@ namespace AISmokingDetection.Business.Services
             return MapBuild(build);
         }
 
-        private async Task<GalleryState?> GetGalleryStateForUpdateAsync(
+        public async Task LockGalleryStateForUpdateAsync(
+            CancellationToken cancellationToken)
+        {
+            if (_context.Database.CurrentTransaction is null)
+            {
+                throw new InvalidOperationException(
+                    "An active database transaction is required.");
+            }
+
+            GalleryState? state;
+
+            if (_context.Database.IsSqlServer())
+            {
+                state = await _context.GalleryStates
+                    .FromSqlInterpolated(
+                        $"SELECT * FROM [dbo].[GalleryStates] WITH (UPDLOCK, HOLDLOCK) WHERE [GalleryStateId] = {1}")
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(cancellationToken);
+            }
+            else
+            {
+                state = await _context.GalleryStates
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        g => g.GalleryStateId == 1,
+                        cancellationToken);
+            }
+
+            if (state is null)
+            {
+                throw new InvalidOperationException(
+                    "Gallery state was not found.");
+            }
+        }
+private async Task<GalleryState?> GetGalleryStateForUpdateAsync(
             CancellationToken cancellationToken)
         {
             if (_context.Database.IsSqlServer())
@@ -372,6 +437,9 @@ namespace AISmokingDetection.Business.Services
                 GalleryBuildId = build.GalleryBuildId,
                 Version = build.Version,
                 ModelVersion = build.ModelVersion,
+                EmbeddingModelName = build.EmbeddingModelName,
+                EmbeddingModelVersion = build.EmbeddingModelVersion,
+                PreprocessingVersion = build.PreprocessingVersion,
                 Status = build.Status,
                 StartedAtUtc = build.StartedAtUtc,
                 LastHeartbeatAtUtc = build.LastHeartbeatAtUtc,
